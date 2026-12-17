@@ -1,0 +1,72 @@
+{
+  "today": "17122026",
+  "inSync": true,
+  "tasks": [
+    { "id": 11, "title": "Complete DSA", "priority": 3, "deadline": "20122026", "completed": false },
+    { "id": 14, "title": "SQLite Schema", "priority": 2, "deadline": "22122026", "completed": false },
+    { "id": 17, "title": "Write Unit Tests", "priority": 1, "deadline": "25122026", "completed": false },
+    { "id": 19, "title": "Fix BST Traversal", "priority": 3, "deadline": "18122026", "completed": false },
+    { "id": 22, "title": "Heapify Review", "priority": 2, "deadline": "28122026", "completed": false },
+    { "id": 24, "title": "Submit Lab Report", "priority": 3, "deadline": "30122026", "completed": false }
+  ],
+  "structures": {
+    "linkedList": {
+      "head": 11,
+      "tail": 24,
+      "nodes": [
+        { "task": { "id": 11, "title": "Complete DSA", "priority": 3, "deadline": "20122026", "completed": false }, "next": 14 },
+        { "task": { "id": 14, "title": "SQLite Schema", "priority": 2, "deadline": "22122026", "completed": false }, "next": 17 },
+        { "task": { "id": 17, "title": "Write Unit Tests", "priority": 1, "deadline": "25122026", "completed": false }, "next": 19 },
+        { "task": { "id": 19, "title": "Fix BST Traversal", "priority": 3, "deadline": "18122026", "completed": false }, "next": 22 },
+        { "task": { "id": 22, "title": "Heapify Review", "priority": 2, "deadline": "28122026", "completed": false }, "next": 24 },
+        { "task": { "id": 24, "title": "Submit Lab Report", "priority": 3, "deadline": "30122026", "completed": false }, "next": null }
+      ]
+    },
+    "hashTable": {
+      "size": 10,
+      "hashFunction": "id % 10",
+      "collision": "separate chaining (insert at head)",
+      "loadFactor": 0.6,
+      "buckets": [
+        { "index": 0, "chain": [] },
+        { "index": 1, "chain": [{ "id": 11, "title": "Complete DSA", "priority": 3, "deadline": "20122026", "completed": false }] },
+        { "index": 2, "chain": [{ "id": 22, "title": "Heapify Review", "priority": 2, "deadline": "28122026", "completed": false }] },
+        { "index": 3, "chain": [] },
+        {
+          "index": 4,
+          "chain": [
+            { "id": 24, "title": "Submit Lab Report", "priority": 3, "deadline": "30122026", "completed": false },
+            { "id": 14, "title": "SQLite Schema", "priority": 2, "deadline": "22122026", "completed": false }
+          ]
+        },
+        { "index": 5, "chain": [] },
+        { "index": 6, "chain": [] },
+        { "index": 7, "chain": [{ "id": 17, "title": "Write Unit Tests", "priority": 1, "deadline": "25122026", "completed": false }] },
+        { "index": 8, "chain": [] },
+        { "index": 9, "chain": [{ "id": 19, "title": "Fix BST Traversal", "priority": 3, "deadline": "18122026", "completed": false }] }
+      ]
+    },
+    "maxHeap": {
+      "array": [
+        { "id": 19, "title": "Fix BST Traversal", "priority": 3, "deadline": "18122026", "completed": false },
+        { "id": 11, "title": "Complete DSA", "priority": 3, "deadline": "20122026", "completed": false },
+        { "id": 24, "title": "Submit Lab Report", "priority": 3, "deadline": "30122026", "completed": false },
+        { "id": 14, "title": "SQLite Schema", "priority": 2, "deadline": "22122026", "completed": false },
+        { "id": 22, "title": "Heapify Review", "priority": 2, "deadline": "28122026", "completed": false },
+        { "id": 17, "title": "Write Unit Tests", "priority": 1, "deadline": "25122026", "completed": false }
+      ]
+    },
+    "bst": {
+      "root": 11,
+      "duplicatePolicy": "equal deadline goes right",
+      "nodes": [
+        { "task": { "id": 11, "title": "Complete DSA", "priority": 3, "deadline": "20122026", "completed": false }, "left": 19, "right": 14 },
+        { "task": { "id": 19, "title": "Fix BST Traversal", "priority": 3, "deadline": "18122026", "completed": false }, "left": null, "right": null },
+        { "task": { "id": 14, "title": "SQLite Schema", "priority": 2, "deadline": "22122026", "completed": false }, "left": null, "right": 17 },
+        { "task": { "id": 17, "title": "Write Unit Tests", "priority": 1, "deadline": "25122026", "completed": false }, "left": null, "right": 22 },
+        { "task": { "id": 22, "title": "Heapify Review", "priority": 2, "deadline": "28122026", "completed": false }, "left": null, "right": 24 },
+        { "task": { "id": 24, "title": "Submit Lab Report", "priority": 3, "deadline": "30122026", "completed": false }, "left": null, "right": null }
+      ]
+    }
+  }
+}

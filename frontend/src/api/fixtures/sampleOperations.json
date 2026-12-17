@@ -1,0 +1,32 @@
+{
+  "create": {
+    "type": "create",
+    "taskId": 24,
+    "summary": "Inserted #24 'Submit Lab Report': list appended after #22 · hash bucket 4 · heap placed at index 2 · BST went right 4x",
+    "result": "success",
+    "steps": [
+      { "structure": "manager", "kind": "validate", "ok": true, "message": "Valid title, priority, and deadline." },
+      { "structure": "linkedList", "kind": "append", "id": 24, "after": 22 },
+      { "structure": "linkedList", "kind": "setTail", "id": 24 },
+      { "structure": "hashTable", "kind": "hash", "id": 24, "size": 10, "index": 4 },
+      { "structure": "hashTable", "kind": "insertAtHead", "id": 24, "index": 4 },
+      { "structure": "maxHeap", "kind": "append", "id": 24, "index": 5 },
+      { "structure": "maxHeap", "kind": "compare", "aIndex": 5, "bIndex": 2, "aWins": false, "reason": "deadline" },
+      { "structure": "maxHeap", "kind": "placed", "id": 24, "index": 5 },
+      { "structure": "bst", "kind": "compare", "nodeId": 11, "newDeadline": "30122026", "nodeDeadline": "20122026", "direction": "right" },
+      { "structure": "bst", "kind": "attach", "id": 24, "parent": 22, "side": "right" },
+      { "structure": "manager", "kind": "database", "action": "insert" }
+    ]
+  },
+  "search": {
+    "type": "search",
+    "taskId": 14,
+    "summary": "Found #14 'SQLite Schema' in bucket 4 at position 1.",
+    "result": "found",
+    "steps": [
+      { "structure": "hashTable", "kind": "hash", "id": 14, "size": 10, "index": 4 },
+      { "structure": "hashTable", "kind": "chainVisit", "id": 24, "index": 4, "position": 0 },
+      { "structure": "hashTable", "kind": "found", "id": 14, "index": 4, "position": 1 }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "today": "17122026",
+  "inSync": true,
+  "tasks": [],
+  "structures": {
+    "linkedList": { "head": null, "tail": null, "nodes": [] },
+    "hashTable": {
+      "size": 10,
+      "hashFunction": "id % 10",
+      "collision": "separate chaining (insert at head)",
+      "loadFactor": 0,
+      "buckets": [
+        { "index": 0, "chain": [] },
+        { "index": 1, "chain": [] },
+        { "index": 2, "chain": [] },
+        { "index": 3, "chain": [] },
+        { "index": 4, "chain": [] },
+        { "index": 5, "chain": [] },
+        { "index": 6, "chain": [] },
+        { "index": 7, "chain": [] },
+        { "index": 8, "chain": [] },
+        { "index": 9, "chain": [] }
+      ]
+    },
+    "maxHeap": { "array": [] },
+    "bst": { "root": null, "duplicatePolicy": "equal deadline goes right", "nodes": [] }
+  }
+}

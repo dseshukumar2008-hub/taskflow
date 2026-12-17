@@ -1,0 +1,9 @@
+build/
+*.o
+*.exe
+*.out
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+.vscode/
+.idea/

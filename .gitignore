@@ -1,0 +1,8 @@
+frontend/node_modules/
+frontend/dist/
+other/build/
+*.exe
+*.o
+*.obj
+*.dll.a
+.cache/
