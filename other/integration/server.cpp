@@ -1,8 +1,25 @@
+#ifdef _WIN32
 #define SIZE WIN_SIZE
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #undef SIZE
+#pragma comment(lib, "ws2_32.lib")
+using SocketType = SOCKET;
+#define CLOSE_SOCKET closesocket
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+using SocketType = int;
+#define INVALID_SOCKET (-1)
+#define CLOSE_SOCKET close
+#endif
+
 #include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -14,8 +31,6 @@
 #include "LinkedList.h"
 #include "MaxHeap.h"
 #include "Task.h"
-
-#pragma comment(lib, "ws2_32.lib")
 
 // Real C++ DSA & SQLite instances
 static Database g_db;
@@ -327,54 +342,126 @@ static std::string handleRequest(const std::string &method, const std::string &p
   return "{\"error\":\"Not found\"}";
 }
 
+static int parseContentLength(const std::string &headers) {
+  std::string lower = headers;
+  for (char &c : lower) c = (char)std::tolower((unsigned char)c);
+  size_t pos = lower.find("content-length:");
+  if (pos == std::string::npos) return 0;
+  size_t start = pos + 15;
+  while (start < lower.size() && (lower[start] == ' ' || lower[start] == '\t')) ++start;
+  try {
+    return std::max(0, std::stoi(lower.substr(start)));
+  } catch (...) {
+    return -1;
+  }
+}
+
+static void sendHttpResponse(SocketType client, int status, const std::string &statusText, const std::string &body) {
+  std::ostringstream resp;
+  resp << "HTTP/1.1 " << status << " " << statusText << "\r\n"
+       << "Content-Type: application/json\r\n"
+       << "Access-Control-Allow-Origin: *\r\n"
+       << "Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS\r\n"
+       << "Access-Control-Allow-Headers: Content-Type\r\n"
+       << "Content-Length: " << body.size() << "\r\n"
+       << "Connection: close\r\n\r\n"
+       << body;
+  std::string out = resp.str();
+  size_t sent = 0;
+  while (sent < out.size()) {
+    int n = send(client, out.c_str() + sent, (int)(out.size() - sent), 0);
+    if (n <= 0) break;
+    sent += (size_t)n;
+  }
+}
+
 int main() {
   initFromDatabase();
 
+#ifdef _WIN32
   WSADATA wsa;
   WSAStartup(MAKEWORD(2, 2), &wsa);
+#endif
 
-  SOCKET serverSock = socket(AF_INET, SOCK_STREAM, 0);
+  int port = 8080;
+  if (const char *envPort = std::getenv("PORT")) {
+    try { port = std::stoi(envPort); } catch (...) { port = 8080; }
+  }
+
+  SocketType serverSock = socket(AF_INET, SOCK_STREAM, 0);
   int opt = 1;
   setsockopt(serverSock, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt));
 
   sockaddr_in addr{};
   addr.sin_family = AF_INET;
-  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  addr.sin_port = htons(8080);
+  addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  addr.sin_port = htons((uint16_t)port);
 
-  bind(serverSock, (sockaddr *)&addr, sizeof(addr));
-  listen(serverSock, 16);
-  std::cout << "TaskFlow C++ HTTP Bridge listening on http://localhost:8080\n";
+  if (bind(serverSock, (sockaddr *)&addr, sizeof(addr)) < 0) {
+    std::cerr << "Failed to bind port " << port << "\n";
+    return 1;
+  }
+  listen(serverSock, 32);
+  std::cout << "TaskFlow C++ HTTP Bridge listening on http://0.0.0.0:" << port << std::endl;
+
+  const size_t MAX_REQ_BYTES = 65536;
 
   while (true) {
-    SOCKET client = accept(serverSock, nullptr, nullptr);
+    SocketType client = accept(serverSock, nullptr, nullptr);
     if (client == INVALID_SOCKET) continue;
 
-    char buf[8192];
-    int n = recv(client, buf, sizeof(buf) - 1, 0);
-    if (n > 0) {
-      buf[n] = '\0';
-      std::string req(buf);
-      std::istringstream iss(req);
+    std::string req;
+    char buf[4096];
+    size_t headerEnd = std::string::npos;
+    int contentLength = 0;
+    bool tooLarge = false;
+
+    while (true) {
+      int n = recv(client, buf, sizeof(buf), 0);
+      if (n <= 0) break;
+      req.append(buf, (size_t)n);
+      if (req.size() > MAX_REQ_BYTES) {
+        tooLarge = true;
+        break;
+      }
+      if (headerEnd == std::string::npos) {
+        headerEnd = req.find("\r\n\r\n");
+        if (headerEnd != std::string::npos) {
+          contentLength = parseContentLength(req.substr(0, headerEnd));
+          if (contentLength < 0) break;
+        }
+      }
+      if (headerEnd != std::string::npos && req.size() >= headerEnd + 4 + (size_t)contentLength) {
+        break;
+      }
+    }
+
+    if (tooLarge) {
+      sendHttpResponse(client, 413, "Payload Too Large", "{\"error\":\"Request too large\"}");
+    } else if (headerEnd == std::string::npos || contentLength < 0) {
+      sendHttpResponse(client, 400, "Bad Request", "{\"error\":\"Malformed HTTP request\"}");
+    } else {
+      std::istringstream iss(req.substr(0, headerEnd));
       std::string method, path;
       iss >> method >> path;
 
-      size_t bodyPos = req.find("\r\n\r\n");
-      std::string body = (bodyPos != std::string::npos) ? req.substr(bodyPos + 4) : "";
-      std::string json = handleRequest(method, path, body);
-
-      std::ostringstream resp;
-      resp << "HTTP/1.1 200 OK\r\n"
-           << "Content-Type: application/json\r\n"
-           << "Access-Control-Allow-Origin: *\r\n"
-           << "Content-Length: " << json.size() << "\r\n"
-           << "Connection: close\r\n\r\n"
-           << json;
-      std::string out = resp.str();
-      send(client, out.c_str(), (int)out.size(), 0);
+      if (method == "OPTIONS") {
+        sendHttpResponse(client, 204, "No Content", "");
+      } else {
+        std::string body = req.substr(headerEnd + 4, (size_t)contentLength);
+        std::string json = handleRequest(method, path, body);
+        if (json == "{\"error\":\"Not found\"}") {
+          sendHttpResponse(client, 404, "Not Found", json);
+        } else {
+          sendHttpResponse(client, 200, "OK", json);
+        }
+      }
     }
-    closesocket(client);
+    CLOSE_SOCKET(client);
   }
+
+#ifdef _WIN32
   WSACleanup();
+#endif
   return 0;
 }
