@@ -233,12 +233,15 @@ static void initFromDatabase() {
   }
 }
 
-static bool syncDatabaseToR2(bool isLab) {
+static bool syncTaskToFirestore(bool isLab, const std::string &action, int id) {
   if (isLab) return true;
 #ifdef _WIN32
+  (void)action;
+  (void)id;
   return true;
 #else
-  return std::system("./other/integration/r2_sync.sh backup") == 0;
+  std::string cmd = "python3 ./other/integration/firestore_sync.py " + action + " " + std::to_string(id);
+  return std::system(cmd.c_str()) == 0;
 #endif
 }
 
@@ -292,7 +295,7 @@ static std::string handleRequest(const std::string &method, const std::string &p
     if (!isLab) g_db.saveTask(t);
     tasks.push_back(t);
     hashTasks.push_back(t);
-    if (!syncDatabaseToR2(isLab)) return "{\"ok\":false,\"error\":\"Persistence upload failed\"}";
+    if (!syncTaskToFirestore(isLab, "upsert", t.id)) return "{\"ok\":false,\"error\":\"Persistence upload failed\"}";
 
     return "{\"ok\":true,\"operation\":{\"type\":\"create\",\"taskId\":" + std::to_string(t.id) +
            ",\"summary\":\"Created #" + std::to_string(t.id) + " " + jsonEscape(t.title) +
@@ -309,7 +312,7 @@ static std::string handleRequest(const std::string &method, const std::string &p
     }
     for (auto &t : hashTasks) if (t.id == id) t.completed = true;
     tasks.erase(std::remove_if(tasks.begin(), tasks.end(), [id](const Task &t) { return t.id == id; }), tasks.end());
-    if (!syncDatabaseToR2(isLab)) return "{\"ok\":false,\"error\":\"Persistence upload failed\"}";
+    if (!syncTaskToFirestore(isLab, "upsert", id)) return "{\"ok\":false,\"error\":\"Persistence upload failed\"}";
     return "{\"ok\":true,\"operation\":{\"type\":\"complete\",\"taskId\":" + std::to_string(id) +
            ",\"summary\":\"Completed #" + std::to_string(id) + "\",\"result\":\"success\",\"steps\":[]},\"state\":" + buildStateJson(tasks, hashTasks) + "}";
   }
@@ -341,7 +344,7 @@ static std::string handleRequest(const std::string &method, const std::string &p
     if (!isLab) g_db.markTaskCompleted(top.id);
     for (auto &t : hashTasks) if (t.id == top.id) t.completed = true;
     tasks.erase(std::remove_if(tasks.begin(), tasks.end(), [top](const Task &t) { return t.id == top.id; }), tasks.end());
-    if (!syncDatabaseToR2(isLab)) return "{\"ok\":false,\"error\":\"Persistence upload failed\"}";
+    if (!syncTaskToFirestore(isLab, "upsert", top.id)) return "{\"ok\":false,\"error\":\"Persistence upload failed\"}";
     return "{\"ok\":true,\"operation\":{\"type\":\"execute-next\",\"taskId\":" + std::to_string(top.id) +
            ",\"summary\":\"Executed #" + std::to_string(top.id) + "\",\"result\":\"success\",\"steps\":[]},\"state\":" + buildStateJson(tasks, hashTasks) + "}";
   }

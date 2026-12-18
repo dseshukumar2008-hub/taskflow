@@ -4,7 +4,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     g++ \
     libsqlite3-dev \
     sqlite3 \
-    awscli \
+    python3 \
+    python3-google-auth \
+    python3-requests \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
@@ -12,8 +14,7 @@ WORKDIR /app
 
 COPY cpp/ ./cpp/
 COPY other/integration/server.cpp ./other/integration/server.cpp
-COPY other/integration/r2_sync.sh ./other/integration/r2_sync.sh
-RUN chmod +x ./other/integration/r2_sync.sh
+COPY other/integration/firestore_sync.py ./other/integration/firestore_sync.py
 
 RUN g++ -std=c++17 -O2 -Icpp/include \
     other/integration/server.cpp \
@@ -26,4 +27,4 @@ RUN g++ -std=c++17 -O2 -Icpp/include \
 
 EXPOSE 8080
 
-CMD ["sh", "-c", "./other/integration/r2_sync.sh restore && exec ./taskflow_server"]
+CMD ["sh", "-c", "python3 ./other/integration/firestore_sync.py restore && exec ./taskflow_server"]
